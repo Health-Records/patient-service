@@ -1,0 +1,57 @@
+package com.health.record.patient_service.enums;
+
+import com.health.record.patient_service.exceptions.AdapterException;
+import com.health.record.patient_service.exceptions.BusinessException;
+import com.health.record.patient_service.exceptions.GlobalErrorResponse;
+import java.time.LocalDateTime;
+
+public enum ErrorCode {
+
+  // 0000 Series – Generic/Validation Errors
+  INVALID_REQUEST("PAT-0001", "Invalid request. Details: %s"),
+  INTERNAL_SERVER_ERROR("PAT-0002", "Could not complete the request. Please try again after some time."),
+  RECORD_NOT_FOUND("PAT-0003", "Record not found!"),
+  INVALID_JSON_FORMAT("PAT-0004", "Invalid JSON format");
+
+  private String code;
+  private String message;
+
+  ErrorCode(String code, String message) {
+    this.code = code;
+    this.message = message;
+  }
+
+  public String getCode() {
+    return code;
+  }
+
+  public String getMessage() {
+    return message;
+  }
+
+  public GlobalErrorResponse toGlobalErrorResponse(String path) {
+    return GlobalErrorResponse.builder()
+        .path(path)
+        .timestamp(LocalDateTime.now())
+        .code(this.getCode())
+        .message(this.getMessage())
+        .build();
+  }
+
+  public GlobalErrorResponse toGlobalErrorResponse(String path, String message) {
+    return GlobalErrorResponse.builder()
+        .path(path)
+        .timestamp(LocalDateTime.now())
+        .code(this.getCode())
+        .message(message)
+        .build();
+  }
+
+  public BusinessException asBusinessException() {
+    return new BusinessException(code, message);
+  }
+
+  public AdapterException asAdapterException() {
+    return new AdapterException(code, message);
+  }
+}

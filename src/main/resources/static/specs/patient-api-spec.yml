@@ -10,7 +10,7 @@ tags:
   - name: Patient
     description: Patient management operations
 paths:
-  /api/v1/auth/patients/register:
+  /api/v1/auth/patient/register:
     post:
       tags:
         - Patient
@@ -47,6 +47,33 @@ paths:
 
         '503':
           description: Identity provider is temporarily unavailable
+          
+  /api/v1/auth/patient/id:
+    get:
+      tags: 
+        - Patient
+      operationId: getPatient
+      summary: Get patient Details
+      security: []
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: string
+            format: uuid
+          required: true
+          description: Unique identifier (UUID) of the patient
+      responses:
+        "200":
+          description: Template found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PatientResponse"
+        "400":
+          description: Invalid request
+        "500":
+          description: Could not complete the request. Please try again after some time.
 
 components:
   schemas:
@@ -181,6 +208,12 @@ components:
         - AB_NEGATIVE
         - O_POSITIVE
         - O_NEGATIVE
+    AddressType:
+      type: string
+      enum:
+        - PRIMARY
+        - CURRENT
+        - SAVED
     Address:
       type: object
       required:
@@ -188,6 +221,8 @@ components:
         - city
         - country
       properties:
+        addressType:
+          $ref: '#/components/schemas/AddressType'
         addressLine1:
           type: string
           maxLength: 200

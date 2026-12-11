@@ -12,6 +12,7 @@ import com.health.record.patient_service.repository.PatientAddressRepository;
 import com.health.record.patient_service.repository.PatientEmergencyContactRepository;
 import com.health.record.patient_service.repository.PatientRepository;
 import com.health.record.patient_service.utils.PatientNumberGenerator;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -141,6 +142,11 @@ public class PatientService {
 
       originalException.addSuppressed(compensationException);
     }
+  }
+
+  public void getPatient(UUID patientId) {
+
+    // Patient
   }
 
   public record RegisteredPatientRecord(

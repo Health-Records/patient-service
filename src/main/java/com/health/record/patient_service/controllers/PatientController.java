@@ -5,6 +5,7 @@ import com.health.record.patient_service.dto.PatientRegistrationRequest;
 import com.health.record.patient_service.dto.PatientResponse;
 import com.health.record.patient_service.services.PatientService;
 import jakarta.validation.Valid;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
@@ -25,5 +26,11 @@ public class PatientController implements PatientApi {
     log.debug("Patient Request : {}", patientRegistrationRequest);
     PatientResponse patientResponse = patientService.registerPatient(patientRegistrationRequest);
     return ResponseEntity.status(HttpStatus.CREATED).body(patientResponse);
+  }
+
+  @Override
+  public ResponseEntity<PatientResponse> getPatient(UUID id) {
+    // TODO Auto-generated method stub
+    throw new UnsupportedOperationException("Unimplemented method 'getPatient'");
   }
 }
