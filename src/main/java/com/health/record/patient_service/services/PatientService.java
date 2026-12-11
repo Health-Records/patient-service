@@ -1,16 +1,25 @@
 package com.health.record.patient_service.services;
 
+import com.health.record.patient_service.dto.PatientAddressRequest;
+import com.health.record.patient_service.dto.PatientAddressResponse;
 import com.health.record.patient_service.dto.PatientRegistrationRequest;
 import com.health.record.patient_service.dto.PatientResponse;
 import com.health.record.patient_service.entities.Patient;
+import com.health.record.patient_service.entities.PatientAddress;
+import com.health.record.patient_service.entities.PatientEmergencyContact;
+import com.health.record.patient_service.enums.ErrorCode;
+import com.health.record.patient_service.mappers.PatientAddressMapper;
 import com.health.record.patient_service.mappers.PatientMapper;
 import com.health.record.patient_service.repository.PatientAddressRepository;
 import com.health.record.patient_service.repository.PatientEmergencyContactRepository;
 import com.health.record.patient_service.repository.PatientRepository;
 import com.health.record.patient_service.utils.PatientNumberGenerator;
 import java.util.List;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
 @Service
@@ -19,7 +28,8 @@ public class PatientService {
 
   private final PatientRepository patientRepository;
   private final PatientAddressRepository patientAddressRepository;
-  private final PatientEmergencyContactRepository emergencyContactRepository;
+  private final PatientEmergencyContactRepository patientEmergencyContactRepository;
+  private final PatientAddressMapper patientAddressMapper;
 
   private final PatientMapper patientMapper;
 
@@ -103,5 +113,42 @@ public class PatientService {
 
       originalException.addSuppressed(compensationException);
     }
+  }
+
+  private Patient findPatientById(UUID patientId) {
+
+    return patientRepository
+        .findByIdAndIsDeletedFalse(patientId)
+        .orElseThrow(() -> ErrorCode.RECORD_NOT_FOUND.asBusinessException(HttpStatus.NOT_FOUND));
+  }
+
+  private List<PatientAddress> findPatientAddressByPatientId(UUID patientId) {
+    return patientAddressRepository.findByPatientIdAndIsDeletedFalse(patientId);
+  }
+
+  private List<PatientEmergencyContact> findEmergencyContactsByPatientId(UUID patientId) {
+    return patientEmergencyContactRepository.findByPatientIdAndIsDeletedFalse(patientId);
+  }
+
+  @Transactional(readOnly = true)
+  public PatientResponse getPatient(UUID patientId) {
+
+    Patient patient = findPatientById(patientId);
+    List<PatientAddress> patientAddresses = findPatientAddressByPatientId(patientId);
+    List<PatientEmergencyContact> patientEmergencyContacts = findEmergencyContactsByPatientId(patientId);
+
+    return patientMapper.mapPatientEntityToPatientResponse(patient, patientAddresses, patientEmergencyContacts);
+  }
+
+  public PatientAddressResponse addAddress(PatientAddressRequest patientAddressRequest) {
+
+    findPatientById(patientAddressRequest.getPatientId());
+
+    PatientAddress patientAddress =
+        patientAddressMapper.mapPatientAddressRequestToPatientAddressEntity(patientAddressRequest);
+
+    PatientAddress savPatientAddress = patientAddressRepository.save(patientAddress);
+
+    return new PatientAddressResponse();
   }
 }

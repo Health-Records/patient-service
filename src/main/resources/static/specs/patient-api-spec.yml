@@ -48,7 +48,7 @@ paths:
         '503':
           description: Identity provider is temporarily unavailable
           
-  /api/v1/auth/patient/id:
+  /api/v1/patient/{id}:
     get:
       tags: 
         - Patient
@@ -74,6 +74,34 @@ paths:
           description: Invalid request
         "500":
           description: Could not complete the request. Please try again after some time.
+  /api/v1/patient/address:
+    post:
+      tags:
+        - Patient
+      operationId: addAddress
+      summary: Add address for patient
+      description: >
+        Creae address of patient. 
+        Patient can have multiple address.
+        This api create on address at a time
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatientAddressRequest'
+      responses:
+        '201':
+          description: Address Added successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PatientAddressResponse'
+        '400':
+          description: Invalid registration request
+        '500':
+          description: Internal server error
 
 components:
   schemas:
@@ -179,11 +207,11 @@ components:
         addresses:
           type: array
           items:
-            $ref: '#/components/schemas/Address'
+            $ref: '#/components/schemas/PatientAddressResponse'
         emergencyContacts:
           type: array
           items:
-            $ref: '#/components/schemas/EmergencyContact'
+            $ref: '#/components/schemas/PatientEmergencyContactResponse'
         createdAt:
           type: string
           format: date-time
@@ -214,13 +242,20 @@ components:
         - PRIMARY
         - CURRENT
         - SAVED
-    Address:
+    PatientAddressRequest:
       type: object
       required:
+        - patientId
+        - addressType
         - addressLine1
         - city
+        - state
+        - postalCode
         - country
       properties:
+        patientId:
+          type: string
+          format: uuid
         addressType:
           $ref: '#/components/schemas/AddressType'
         addressLine1:
@@ -229,6 +264,7 @@ components:
         addressLine2:
           type: string
           maxLength: 200
+          description: Optional field
         city:
           type: string
           maxLength: 100
@@ -241,14 +277,46 @@ components:
         country:
           type: string
           maxLength: 100
+    PatientAddressResponse:
+      type: object
+      properties:
+        patientId:
+          type: string
+          format: uuid
+        addressType:
+          $ref: '#/components/schemas/AddressType'
+        addressLine1:
+          type: string
+        addressLine2:
+          type: string
+          description: Optional field
+        city:
+          type: string
+        state:
+          type: string
+        postalCode:
+          type: string
+        country:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+          nullable: true
 
-    EmergencyContact:
+    PatientEmergencyContactRequest:
       type: object
       required:
+        - patientId
         - name
         - relationship
         - phone
       properties:
+        patientId:
+          type: string
+          format: uuid
         name:
           type: string
           maxLength: 100
@@ -259,3 +327,23 @@ components:
         phone:
           type: string
           pattern: '^\+?[1-9][0-9]{6,14}$'
+    PatientEmergencyContactResponse:
+      type: object
+      properties:
+        patientId:
+          type: string
+          format: uuid
+        name:
+          type: string
+        relationship:
+          type: string
+          example: Spouse
+        phone:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+          nullable: true

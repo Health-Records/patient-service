@@ -1,6 +1,8 @@
 package com.health.record.patient_service.controllers;
 
 import com.health.record.patient_service.api.PatientApi;
+import com.health.record.patient_service.dto.PatientAddressRequest;
+import com.health.record.patient_service.dto.PatientAddressResponse;
 import com.health.record.patient_service.dto.PatientRegistrationRequest;
 import com.health.record.patient_service.dto.PatientResponse;
 import com.health.record.patient_service.services.PatientService;
@@ -30,7 +32,14 @@ public class PatientController implements PatientApi {
 
   @Override
   public ResponseEntity<PatientResponse> getPatient(UUID id) {
+
+    PatientResponse patientResponse = patientService.getPatient(id);
+    return ResponseEntity.status(HttpStatus.OK).body(patientResponse);
+  }
+
+  @Override
+  public ResponseEntity<PatientAddressResponse> addAddress(@Valid PatientAddressRequest patientAddressRequest) {
     // TODO Auto-generated method stub
-    throw new UnsupportedOperationException("Unimplemented method 'getPatient'");
+    throw new UnsupportedOperationException("Unimplemented method 'addAddress'");
   }
 }

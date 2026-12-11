@@ -1,19 +1,12 @@
 package com.health.record.patient_service.mappers;
 
-import com.health.record.patient_service.dto.Address;
+import com.health.record.patient_service.dto.PatientAddressRequest;
 import com.health.record.patient_service.entities.PatientAddress;
-import java.util.UUID;
 import org.mapstruct.Mapper;
-import org.mapstruct.Mapping;
+import org.mapstruct.ReportingPolicy;
 
-@Mapper(componentModel = "spring")
+@Mapper(componentModel = "spring", unmappedTargetPolicy = ReportingPolicy.IGNORE)
 public interface PatientAddressMapper {
 
-  @Mapping(target = "id", ignore = true)
-  @Mapping(target = "patientId", source = "patientId")
-  @Mapping(target = "createdAt", ignore = true)
-  @Mapping(target = "updatedAt", ignore = true)
-  @Mapping(target = "deleted", ignore = true)
-  @Mapping(target = "version", ignore = true)
-  PatientAddress mapAddressToPatientAddress(Address address, UUID patientId);
+  PatientAddress mapPatientAddressRequestToPatientAddressEntity(PatientAddressRequest addressRequest);
 }
