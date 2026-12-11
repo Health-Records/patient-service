@@ -236,17 +236,12 @@ components:
         - AB_NEGATIVE
         - O_POSITIVE
         - O_NEGATIVE
-    AddressType:
-      type: string
-      enum:
-        - PRIMARY
-        - CURRENT
-        - SAVED
     PatientAddressRequest:
       type: object
       required:
         - patientId
-        - addressType
+        - isPrimary
+        - isCurrent
         - addressLine1
         - city
         - state
@@ -256,8 +251,12 @@ components:
         patientId:
           type: string
           format: uuid
-        addressType:
-          $ref: '#/components/schemas/AddressType'
+        isPrimary:
+          type: boolean
+          description: Whether this is the patient's primary address.
+        isCurrent:
+          type: boolean
+          description: Whether this is the patient's current address. Can be the same as primary.
         addressLine1:
           type: string
           maxLength: 200
@@ -280,11 +279,16 @@ components:
     PatientAddressResponse:
       type: object
       properties:
+        id:
+          type: string
+          format: uuid
         patientId:
           type: string
           format: uuid
-        addressType:
-          $ref: '#/components/schemas/AddressType'
+        isPrimary:
+          type: boolean
+        isCurrent:
+          type: boolean
         addressLine1:
           type: string
         addressLine2:

@@ -39,7 +39,7 @@ public class PatientController implements PatientApi {
 
   @Override
   public ResponseEntity<PatientAddressResponse> addAddress(@Valid PatientAddressRequest patientAddressRequest) {
-    // TODO Auto-generated method stub
-    throw new UnsupportedOperationException("Unimplemented method 'addAddress'");
+    PatientAddressResponse patientAddressResponse = patientService.addAddress(patientAddressRequest);
+    return ResponseEntity.status(HttpStatus.CREATED).body(patientAddressResponse);
   }
 }

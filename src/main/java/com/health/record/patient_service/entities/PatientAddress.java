@@ -1,10 +1,7 @@
 package com.health.record.patient_service.entities;
 
-import com.health.record.patient_service.dto.AddressType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -28,9 +25,11 @@ public class PatientAddress extends BaseEntity {
   @Column(name = "patient_id", nullable = false)
   private UUID patientId;
 
-  @Enumerated(EnumType.STRING)
-  @Column(name = "address_type", nullable = false, length = 20)
-  private AddressType addressType;
+  @Column(name = "is_primary", nullable = false)
+  private boolean isPrimary;
+
+  @Column(name = "is_current", nullable = false)
+  private boolean isCurrent;
 
   @Column(name = "address_line1", nullable = false, length = 200)
   private String addressLine1;

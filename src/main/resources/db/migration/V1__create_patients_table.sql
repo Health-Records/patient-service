@@ -72,7 +72,8 @@ CREATE TABLE patient_addresses
     patient_id UUID NOT NULL,
 
     -- Address information
-    address_type VARCHAR(20) NOT NULL,
+    is_primary BOOLEAN NOT NULL DEFAULT FALSE,
+    is_current BOOLEAN NOT NULL DEFAULT FALSE,
     address_line1 VARCHAR(200) NOT NULL,
     address_line2 VARCHAR(200),
     city VARCHAR(100) NOT NULL,
@@ -86,10 +87,6 @@ CREATE TABLE patient_addresses
     is_deleted BOOLEAN NOT NULL DEFAULT FALSE,
     version BIGINT NOT NULL DEFAULT 0,
 
-    -- Constraints
-    CONSTRAINT chk_patient_addresses_address_type
-        CHECK (address_type IN ('PRIMARY', 'CURRENT', 'SAVED')),
-
     -- Foreign key
     CONSTRAINT fk_patient_address_patient
         FOREIGN KEY (patient_id)
@@ -99,6 +96,14 @@ CREATE TABLE patient_addresses
 
 CREATE INDEX idx_patient_addresses_patient_id
     ON patient_addresses (patient_id);
+
+CREATE UNIQUE INDEX uq_patient_addresses_primary
+    ON patient_addresses (patient_id)
+    WHERE is_primary = TRUE AND is_deleted = FALSE;
+
+CREATE UNIQUE INDEX uq_patient_addresses_current
+    ON patient_addresses (patient_id)
+    WHERE is_current = TRUE AND is_deleted = FALSE;
 
 
 -- =====================================================

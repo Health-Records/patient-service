@@ -144,11 +144,24 @@ public class PatientService {
 
     findPatientById(patientAddressRequest.getPatientId());
 
+    List<PatientAddress> existingAddresses =
+        patientAddressRepository.findByPatientIdAndIsDeletedFalse(patientAddressRequest.getPatientId());
+
+    if (Boolean.TRUE.equals(patientAddressRequest.getIsPrimary())
+        && existingAddresses.stream().anyMatch(PatientAddress::isPrimary)) {
+      throw new IllegalStateException("Patient already has a primary address");
+    }
+
+    if (Boolean.TRUE.equals(patientAddressRequest.getIsCurrent())
+        && existingAddresses.stream().anyMatch(PatientAddress::isCurrent)) {
+      throw new IllegalStateException("Patient already has a current address");
+    }
+
     PatientAddress patientAddress =
         patientAddressMapper.mapPatientAddressRequestToPatientAddressEntity(patientAddressRequest);
 
-    PatientAddress savPatientAddress = patientAddressRepository.save(patientAddress);
+    PatientAddress savedPatientAddress = patientAddressRepository.save(patientAddress);
 
-    return new PatientAddressResponse();
+    return patientAddressMapper.mapPatientAddressEntityToPatientAddressResponse(savedPatientAddress);
   }
 }
