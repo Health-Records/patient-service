@@ -25,7 +25,7 @@ public class PatientAddress extends BaseEntity {
   @GeneratedValue(strategy = GenerationType.UUID)
   private UUID id;
 
-  @Column(name = "patient_id", nullable = false, unique = true)
+  @Column(name = "patient_id", nullable = false)
   private UUID patientId;
 
   @Enumerated(EnumType.STRING)

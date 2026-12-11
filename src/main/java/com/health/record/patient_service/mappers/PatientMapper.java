@@ -5,6 +5,7 @@ import com.health.record.patient_service.dto.PatientResponse;
 import com.health.record.patient_service.entities.Patient;
 import com.health.record.patient_service.entities.PatientAddress;
 import com.health.record.patient_service.entities.PatientEmergencyContact;
+import java.util.List;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 
@@ -20,12 +21,10 @@ public interface PatientMapper {
   @Mapping(target = "version", ignore = true)
   Patient mapPatientRegistrationRequestToPatientEntity(PatientRegistrationRequest patientRegistrationRequest);
 
-  @Mapping(source = "patientAddress", target = "address")
   @Mapping(source = "patient.phone", target = "phone")
   @Mapping(source = "patient.id", target = "id")
-  @Mapping(source = "patientEmergencyContact", target = "emergencyContact")
   @Mapping(source = "patient.createdAt", target = "createdAt")
   @Mapping(source = "patient.updatedAt", target = "updatedAt")
   PatientResponse mapPatientEntityToPatientResponse(
-      Patient patient, PatientAddress patientAddress, PatientEmergencyContact patientEmergencyContact);
+      Patient patient, List<PatientAddress> addresses, List<PatientEmergencyContact> emergencyContacts);
 }

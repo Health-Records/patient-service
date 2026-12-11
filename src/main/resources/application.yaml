@@ -7,8 +7,8 @@ spring:
     password: 101221
   jpa:
     hibernate:
-      ddl-auto: update 
-    show-sql: true 
+      ddl-auto: validate
+    show-sql: true
   
   security:
     oauth2:

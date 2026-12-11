@@ -131,10 +131,6 @@ components:
             or returned in API responses.
         bloodGroup:
           $ref: '#/components/schemas/BloodGroup'
-        address:
-          $ref: '#/components/schemas/Address'
-        emergencyContact:
-          $ref: '#/components/schemas/EmergencyContact'
         termsAccepted:
           type: boolean
           enum: [true]
@@ -180,10 +176,14 @@ components:
           type: string
         bloodGroup:
           $ref: '#/components/schemas/BloodGroup'
-        address:
-          $ref: '#/components/schemas/Address'
-        emergencyContact:
-          $ref: '#/components/schemas/EmergencyContact'
+        addresses:
+          type: array
+          items:
+            $ref: '#/components/schemas/Address'
+        emergencyContacts:
+          type: array
+          items:
+            $ref: '#/components/schemas/EmergencyContact'
         createdAt:
           type: string
           format: date-time

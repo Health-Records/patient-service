@@ -22,7 +22,7 @@ public class PatientEmergencyContact extends BaseEntity {
   @GeneratedValue(strategy = GenerationType.UUID)
   private UUID id;
 
-  @Column(name = "patient_id", nullable = false, unique = true)
+  @Column(name = "patient_id", nullable = false)
   private UUID patientId;
 
   @Column(nullable = false, length = 100)

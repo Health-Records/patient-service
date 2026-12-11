@@ -69,9 +69,10 @@ CREATE TABLE patient_addresses
     id UUID PRIMARY KEY,
 
     -- Patient reference
-    patient_id UUID NOT NULL UNIQUE,
+    patient_id UUID NOT NULL,
 
     -- Address information
+    address_type VARCHAR(20) NOT NULL,
     address_line1 VARCHAR(200) NOT NULL,
     address_line2 VARCHAR(200),
     city VARCHAR(100) NOT NULL,
@@ -85,12 +86,19 @@ CREATE TABLE patient_addresses
     is_deleted BOOLEAN NOT NULL DEFAULT FALSE,
     version BIGINT NOT NULL DEFAULT 0,
 
+    -- Constraints
+    CONSTRAINT chk_patient_addresses_address_type
+        CHECK (address_type IN ('PRIMARY', 'CURRENT', 'SAVED')),
+
     -- Foreign key
     CONSTRAINT fk_patient_address_patient
         FOREIGN KEY (patient_id)
         REFERENCES patients(id)
         ON DELETE CASCADE
 );
+
+CREATE INDEX idx_patient_addresses_patient_id
+    ON patient_addresses (patient_id);
 
 
 -- =====================================================
@@ -103,7 +111,7 @@ CREATE TABLE patient_emergency_contacts
     id UUID PRIMARY KEY,
 
     -- Patient reference
-    patient_id UUID NOT NULL UNIQUE,
+    patient_id UUID NOT NULL,
 
     -- Emergency contact information
     name VARCHAR(100) NOT NULL,
@@ -122,3 +130,6 @@ CREATE TABLE patient_emergency_contacts
         REFERENCES patients(id)
         ON DELETE CASCADE
 );
+
+CREATE INDEX idx_patient_emergency_contacts_patient_id
+    ON patient_emergency_contacts (patient_id);
