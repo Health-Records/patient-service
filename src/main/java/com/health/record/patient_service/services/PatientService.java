@@ -5,6 +5,7 @@ import com.health.record.patient_service.dto.PatientResponse;
 import com.health.record.patient_service.entities.Patient;
 import com.health.record.patient_service.entities.PatientAddress;
 import com.health.record.patient_service.entities.PatientEmergencyContact;
+import com.health.record.patient_service.enums.ErrorCode;
 import com.health.record.patient_service.mappers.PatientAddressMapper;
 import com.health.record.patient_service.mappers.PatientEmergencyContactMapper;
 import com.health.record.patient_service.mappers.PatientMapper;
@@ -14,6 +15,7 @@ import com.health.record.patient_service.repository.PatientRepository;
 import com.health.record.patient_service.utils.PatientNumberGenerator;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -144,10 +146,15 @@ public class PatientService {
     }
   }
 
-  public void getPatient(UUID patientId) {
-
-    // Patient
+  private Patient getPatient(UUID patientId) {
+    return patientRepository
+        .findByIdAndIsDeletedFalse(patientId)
+        .orElseThrow(() -> ErrorCode.RECORD_NOT_FOUND.asBusinessException(HttpStatus.NOT_FOUND));
   }
+
+  // private List<PatientAddress> getPatientAddressByPatientId(UUID patientId) {
+  //   return patientAddressRepository.
+  // }
 
   public record RegisteredPatientRecord(
       Patient patient, PatientAddress address, PatientEmergencyContact emergencyContact) {}

@@ -4,6 +4,7 @@ import com.health.record.patient_service.exceptions.AdapterException;
 import com.health.record.patient_service.exceptions.BusinessException;
 import com.health.record.patient_service.exceptions.GlobalErrorResponse;
 import java.time.LocalDateTime;
+import org.springframework.http.HttpStatus;
 
 public enum ErrorCode {
 
@@ -49,6 +50,10 @@ public enum ErrorCode {
 
   public BusinessException asBusinessException() {
     return new BusinessException(code, message);
+  }
+
+  public BusinessException asBusinessException(HttpStatus httpStatus) {
+    return new BusinessException(httpStatus, code, message);
   }
 
   public AdapterException asAdapterException() {

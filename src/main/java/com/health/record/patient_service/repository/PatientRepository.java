@@ -12,4 +12,6 @@ public interface PatientRepository extends JpaRepository<Patient, UUID> {
   Optional<Patient> findByEmail(String email);
 
   Optional<Patient> findByPatientNumber(String patientNumber);
+
+  Optional<Patient> findByIdAndIsDeletedFalse(UUID id);
 }
