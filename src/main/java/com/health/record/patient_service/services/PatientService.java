@@ -8,6 +8,7 @@ import com.health.record.patient_service.entities.Patient;
 import com.health.record.patient_service.entities.PatientAddress;
 import com.health.record.patient_service.entities.PatientEmergencyContact;
 import com.health.record.patient_service.enums.ErrorCode;
+import com.health.record.patient_service.exceptions.BusinessException;
 import com.health.record.patient_service.mappers.PatientAddressMapper;
 import com.health.record.patient_service.mappers.PatientMapper;
 import com.health.record.patient_service.repository.PatientAddressRepository;
@@ -201,5 +202,30 @@ public class PatientService {
     findPatientById(patientAddressRequest.getPatientId());
 
     return createAndUpdateAddress(patientAddressRequest);
+  }
+
+  private PatientAddress updatePrimaryAddressAndRemoveCurrentAddress(PatientAddress primarySavePatientAddress) {
+
+    patientAddressRepository.markPrimaryAddressAsCurrentAddress(primarySavePatientAddress.getId());
+    primarySavePatientAddress.setIsCurrent(true);
+
+    patientAddressRepository
+        .findByPatientIdAndIsPrimaryFalseAndIsCurrentTrueAndIsDeletedFalse(
+            primarySavePatientAddress.getPatientId())
+        .ifPresent(currentSaveAddress ->
+            patientAddressRepository.deletePatientAddressById(currentSaveAddress.getId()));
+
+    return primarySavePatientAddress;
+  }
+
+  public void setCurrentAddressSameAsPrimary(UUID patientId) {
+
+    findPatientById(patientId);
+
+    patientAddressRepository
+        .findByPatientIdAndIsPrimaryTrueAndIsDeletedFalse(patientId)
+        .map(this::updatePrimaryAddressAndRemoveCurrentAddress)
+        .orElseThrow(() -> new BusinessException(
+            HttpStatus.NOT_FOUND, ErrorCode.RECORD_NOT_FOUND.getCode(), "Primary address not found"));
   }
 }

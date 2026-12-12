@@ -34,6 +34,7 @@ CREATE TABLE patients
     created_at TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP(3),
     is_deleted BOOLEAN NOT NULL DEFAULT FALSE,
+    deleted_at TIMESTAMP(3) DEFAULT NULL,
     version BIGINT NOT NULL DEFAULT 0,
 
     -- Constraints
@@ -85,6 +86,7 @@ CREATE TABLE patient_addresses
     created_at TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP(3),
     is_deleted BOOLEAN NOT NULL DEFAULT FALSE,
+    deleted_at TIMESTAMP(3) DEFAULT NULL,
     version BIGINT NOT NULL DEFAULT 0,
 
     -- Foreign key
@@ -127,6 +129,7 @@ CREATE TABLE patient_emergency_contacts
     created_at TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP(3),
     is_deleted BOOLEAN NOT NULL DEFAULT FALSE,
+    deleted_at TIMESTAMP(3) DEFAULT NULL,
     version BIGINT NOT NULL DEFAULT 0,
 
     -- Foreign key

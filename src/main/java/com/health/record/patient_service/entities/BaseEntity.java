@@ -28,6 +28,9 @@ public abstract class BaseEntity {
   @Column(name = "is_deleted", nullable = false)
   protected boolean isDeleted = false;
 
+  @Column(name = "deleted_at", nullable = true)
+  protected LocalDateTime deletedAt;
+
   @Version
   @Column(name = "version", nullable = false)
   protected Long version;

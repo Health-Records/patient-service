@@ -19,15 +19,14 @@ paths:
       description: >
         Creates a patient account using the email address as the
         Keycloak username and stores the patient's profile.
-      security: []
-
+      security:
+        - bearerAuth: []
       requestBody:
         required: true
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/PatientRegistrationRequest'
-
       responses:
         '201':
           description: Patient registered successfully
@@ -35,26 +34,22 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PatientResponse'
-
         '400':
           description: Invalid registration request
-
         '409':
           description: Email address is already registered
-
         '500':
           description: Internal server error
-
         '503':
           description: Identity provider is temporarily unavailable
-          
   /api/v1/patient/{id}:
     get:
       tags: 
         - Patient
       operationId: getPatient
       summary: Get patient Details
-      security: []
+      security:
+        - bearerAuth: []
       parameters:
         - in: path
           name: id
@@ -84,7 +79,8 @@ paths:
         Creae address of patient. 
         Patient can have multiple address.
         This api create on address at a time
-      security: []
+      security:
+        - bearerAuth: []
       requestBody:
         required: true
         content:
@@ -102,7 +98,32 @@ paths:
           description: Invalid registration request
         '500':
           description: Internal server error
-
+  /api/v1/patients/{patientId}/addresses/current/same-as-primary:
+    patch:
+      tags:
+        - Patient
+      operationId: setCurrentAddressSameAsPrimary
+      summary: Set patient's current address to match their primary address
+      description: Copies the patient's active primary address details into their current address record.
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: patientId
+          schema:
+            type: string
+            format: uuid
+          required: true
+          description: Unique identifier (UUID) of the patient
+      responses:
+        "204":
+          description: Current address successfully updated to match primary address
+        "400":
+          description: Invalid patient ID format or missing primary address
+        "404":
+          description: Patient or primary address not found
+        "500":
+          description: Could not complete the request. Please try again after some time.
 components:
   schemas:
 

@@ -42,4 +42,10 @@ public class PatientController implements PatientApi {
     PatientAddressResponse patientAddressResponse = patientService.addAddress(patientAddressRequest);
     return ResponseEntity.status(HttpStatus.CREATED).body(patientAddressResponse);
   }
+
+  @Override
+  public ResponseEntity<Void> setCurrentAddressSameAsPrimary(UUID patientId) {
+    patientService.setCurrentAddressSameAsPrimary(patientId);
+    return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
+  }
 }
