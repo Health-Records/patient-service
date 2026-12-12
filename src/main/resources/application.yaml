@@ -1,3 +1,6 @@
+server:
+  servlet:
+    context-path: /patient-service
 spring:
   application:
     name: patient-service

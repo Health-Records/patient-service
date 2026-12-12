@@ -12,7 +12,10 @@ public enum ErrorCode {
   INVALID_REQUEST("PAT-0001", "Invalid request. Details: %s"),
   INTERNAL_SERVER_ERROR("PAT-0002", "Could not complete the request. Please try again after some time."),
   RECORD_NOT_FOUND("PAT-0003", "Record not found!"),
-  INVALID_JSON_FORMAT("PAT-0004", "Invalid JSON format");
+  INVALID_JSON_FORMAT("PAT-0004", "Invalid JSON format"),
+  PRIMARY_AND_CURRENT_ADDRESS_SAME(
+      "PAT-005",
+      "Current address matches the primary address. Please select \"Same as Primary Address\" instead.");
 
   private String code;
   private String message;

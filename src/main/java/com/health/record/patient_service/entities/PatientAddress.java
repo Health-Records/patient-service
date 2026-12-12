@@ -7,6 +7,8 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.util.UUID;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -16,6 +18,8 @@ import lombok.Setter;
 @Getter
 @Setter
 @NoArgsConstructor
+@AllArgsConstructor
+@Builder
 public class PatientAddress extends BaseEntity {
 
   @Id
@@ -26,10 +30,10 @@ public class PatientAddress extends BaseEntity {
   private UUID patientId;
 
   @Column(name = "is_primary", nullable = false)
-  private boolean isPrimary;
+  private Boolean isPrimary;
 
   @Column(name = "is_current", nullable = false)
-  private boolean isCurrent;
+  private Boolean isCurrent;
 
   @Column(name = "address_line1", nullable = false, length = 200)
   private String addressLine1;

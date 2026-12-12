@@ -15,6 +15,7 @@ import com.health.record.patient_service.repository.PatientEmergencyContactRepos
 import com.health.record.patient_service.repository.PatientRepository;
 import com.health.record.patient_service.utils.PatientNumberGenerator;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -140,28 +141,65 @@ public class PatientService {
     return patientMapper.mapPatientEntityToPatientResponse(patient, patientAddresses, patientEmergencyContacts);
   }
 
+  private PatientAddressResponse createUpdatePrimaryAddress(PatientAddressRequest patientAddressRequest) {
+
+    PatientAddress patientAddress = patientAddressRepository
+        .findByPatientIdAndIsPrimaryTrueAndIsDeletedFalse(patientAddressRequest.getPatientId())
+        .map(existingPatientAddress -> {
+          return patientAddressMapper.mapExsitingPatientAddressWithPatientAddressRequest(
+              existingPatientAddress, patientAddressRequest);
+        })
+        .orElseGet(() -> {
+          return patientAddressMapper.mapPatientAddressRequestToPatientAddressEntity(patientAddressRequest);
+        });
+
+    PatientAddress savePatienAddress = patientAddressRepository.save(patientAddress);
+    return patientAddressMapper.mapPatientAddressEntityToPatientAddressResponse(savePatienAddress);
+  }
+
+  private boolean checkCurrentAddressSameAsPrimaryAddress(
+      PatientAddress existingPatientAddress, PatientAddressRequest patientAddressRequest) {
+    return Objects.equals(existingPatientAddress.getPatientId(), patientAddressRequest.getPatientId())
+        && Objects.equals(existingPatientAddress.getIsPrimary(), patientAddressRequest.getIsPrimary())
+        && Objects.equals(existingPatientAddress.getIsCurrent(), patientAddressRequest.getIsCurrent())
+        && Objects.equals(existingPatientAddress.getAddressLine1(), patientAddressRequest.getAddressLine1())
+        && Objects.equals(existingPatientAddress.getAddressLine2(), patientAddressRequest.getAddressLine2())
+        && Objects.equals(existingPatientAddress.getCity(), patientAddressRequest.getCity())
+        && Objects.equals(existingPatientAddress.getState(), patientAddressRequest.getState())
+        && Objects.equals(existingPatientAddress.getPostalCode(), patientAddressRequest.getPostalCode())
+        && Objects.equals(existingPatientAddress.getCountry(), patientAddressRequest.getCountry());
+  }
+
+  private PatientAddressResponse createUpdateCurrentAddress(PatientAddressRequest patientAddressRequest) {
+
+    PatientAddress patientAddress = patientAddressRepository
+        .findByPatientIdAndIsPrimaryFalseAndIsCurrentTrueAndIsDeletedFalse(patientAddressRequest.getPatientId())
+        .map(existingPatientAddress -> {
+          if (checkCurrentAddressSameAsPrimaryAddress(existingPatientAddress, patientAddressRequest)) {
+            throw ErrorCode.PRIMARY_AND_CURRENT_ADDRESS_SAME.asBusinessException(HttpStatus.CONFLICT);
+          }
+          return patientAddressMapper.mapExsitingPatientAddressWithPatientAddressRequest(
+              existingPatientAddress, patientAddressRequest);
+        })
+        .orElseGet(() -> {
+          return patientAddressMapper.mapPatientAddressRequestToPatientAddressEntity(patientAddressRequest);
+        });
+    PatientAddress savPatientAddress = patientAddressRepository.save(patientAddress);
+    return patientAddressMapper.mapPatientAddressEntityToPatientAddressResponse(savPatientAddress);
+  }
+
+  private PatientAddressResponse createAndUpdateAddress(PatientAddressRequest patientAddressRequest) {
+
+    if (Boolean.TRUE.equals(patientAddressRequest.getIsPrimary())) {
+      return createUpdatePrimaryAddress(patientAddressRequest);
+    }
+    return createUpdateCurrentAddress(patientAddressRequest);
+  }
+
   public PatientAddressResponse addAddress(PatientAddressRequest patientAddressRequest) {
 
     findPatientById(patientAddressRequest.getPatientId());
 
-    List<PatientAddress> existingAddresses =
-        patientAddressRepository.findByPatientIdAndIsDeletedFalse(patientAddressRequest.getPatientId());
-
-    if (Boolean.TRUE.equals(patientAddressRequest.getIsPrimary())
-        && existingAddresses.stream().anyMatch(PatientAddress::isPrimary)) {
-      throw new IllegalStateException("Patient already has a primary address");
-    }
-
-    if (Boolean.TRUE.equals(patientAddressRequest.getIsCurrent())
-        && existingAddresses.stream().anyMatch(PatientAddress::isCurrent)) {
-      throw new IllegalStateException("Patient already has a current address");
-    }
-
-    PatientAddress patientAddress =
-        patientAddressMapper.mapPatientAddressRequestToPatientAddressEntity(patientAddressRequest);
-
-    PatientAddress savedPatientAddress = patientAddressRepository.save(patientAddress);
-
-    return patientAddressMapper.mapPatientAddressEntityToPatientAddressResponse(savedPatientAddress);
+    return createAndUpdateAddress(patientAddressRequest);
   }
 }
