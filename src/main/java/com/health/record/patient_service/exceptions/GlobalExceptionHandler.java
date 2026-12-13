@@ -92,6 +92,14 @@ public class GlobalExceptionHandler {
     return buildErrorResponse(ErrorCode.INTERNAL_SERVER_ERROR, request);
   }
 
+  @ExceptionHandler(IllegalStateException.class)
+  public ResponseEntity<GlobalErrorResponse> handleIllegalStateException(
+      IllegalStateException illegalStateException, HttpServletRequest request) {
+    log.warn("Illegal state: {}", illegalStateException.getMessage());
+    return buildResponse(
+        HttpStatus.CONFLICT, ErrorCode.INVALID_REQUEST.getCode(), illegalStateException.getMessage(), request);
+  }
+
   private ResponseEntity<GlobalErrorResponse> buildErrorResponse(ErrorCode errorCode, HttpServletRequest request) {
     return buildResponse(HttpStatus.BAD_REQUEST, errorCode.getCode(), errorCode.getMessage(), request);
   }

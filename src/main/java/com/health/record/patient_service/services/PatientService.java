@@ -21,11 +21,13 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class PatientService {
@@ -121,9 +123,10 @@ public class PatientService {
 
   private Patient findPatientById(UUID patientId) {
 
-    return patientRepository
-        .findByIdAndIsDeletedFalse(patientId)
-        .orElseThrow(() -> ErrorCode.RECORD_NOT_FOUND.asBusinessException(HttpStatus.NOT_FOUND));
+    return patientRepository.findByIdAndIsDeletedFalse(patientId).orElseThrow(() -> {
+      log.error("Patient not found with patientId: {}", patientId);
+      return ErrorCode.RECORD_NOT_FOUND.asBusinessException(HttpStatus.NOT_FOUND);
+    });
   }
 
   private List<PatientAddress> findPatientAddressByPatientId(UUID patientId) {
