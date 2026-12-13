@@ -89,13 +89,15 @@ paths:
               $ref: '#/components/schemas/PatientAddressRequest'
       responses:
         '201':
-          description: Address Added successfully
+          description: Address added or updated successfully
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/PatientAddressResponse'
         '400':
-          description: Invalid registration request
+          description: Invalid address request
+        '409':
+          description: Current address matches the primary address; use the same-as-primary endpoint instead
         '500':
           description: Internal server error
   /api/v1/patients/{patientId}/addresses/current/same-as-primary:
@@ -104,7 +106,10 @@ paths:
         - Patient
       operationId: setCurrentAddressSameAsPrimary
       summary: Set patient's current address to match their primary address
-      description: Copies the patient's active primary address details into their current address record.
+      description: >
+        Uses the patient's active primary address as their current address. Any
+        separate current-address row is soft-deleted and the primary address row
+        is marked as both primary and current.
       security:
         - bearerAuth: []
       parameters:
@@ -117,9 +122,9 @@ paths:
           description: Unique identifier (UUID) of the patient
       responses:
         "204":
-          description: Current address successfully updated to match primary address
+          description: Current address successfully set to the primary address
         "400":
-          description: Invalid patient ID format or missing primary address
+          description: Invalid patient ID format
         "404":
           description: Patient or primary address not found
         "500":
