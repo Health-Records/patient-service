@@ -129,6 +129,39 @@ paths:
           description: Patient or primary address not found
         "500":
           description: Could not complete the request. Please try again after some time.
+  /api/v1/patient/emergency-contact:
+    post:
+      tags:
+        - Patient
+      operationId: addEmergencyContact
+      summary: Add emergency contact for patient
+      description: >
+        Create an emergency contact for a patient.
+        A patient can have multiple emergency contacts.
+        This API creates one emergency contact at a time.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatientEmergencyContactRequest'
+      responses:
+        '201':
+          description: Emergency contact created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PatientEmergencyContactResponse'
+        '400':
+          description: Invalid emergency contact request
+        '404':
+          description: Patient not found
+        '409':
+          description: Emergency contact number already exists for this patient
+        '500':
+          description: Internal server error
 components:
   schemas:
 
@@ -140,7 +173,7 @@ components:
         - dateOfBirth
         - gender
         - email
-        - phone
+        - contactNumber
         - password
         - termsAccepted
       properties:
@@ -169,7 +202,7 @@ components:
           maxLength: 255
           example: jane.doe@example.com
           description: Also used as the Keycloak username.
-        phone:
+        contactNumber:
           type: string
           pattern: '^\+?[1-9][0-9]{6,14}$'
           example: '+14155552671'
@@ -202,7 +235,7 @@ components:
         - dateOfBirth
         - gender
         - email
-        - phone
+        - contactNumber
         - createdAt
       properties:
         id:
@@ -226,7 +259,7 @@ components:
         email:
           type: string
           format: email
-        phone:
+        contactNumber:
           type: string
         bloodGroup:
           $ref: '#/components/schemas/BloodGroup'
@@ -262,6 +295,16 @@ components:
         - AB_NEGATIVE
         - O_POSITIVE
         - O_NEGATIVE
+    RelationshipType:
+      type: string
+      enum:
+        - SPOUSE
+        - PARENT
+        - SIBLING
+        - CHILD
+        - FRIEND
+        - CAREGIVER
+        - OTHER
     PatientAddressRequest:
       type: object
       required:
@@ -342,33 +385,34 @@ components:
         - patientId
         - name
         - relationship
-        - phone
+        - contactNumber
       properties:
         patientId:
           type: string
           format: uuid
         name:
           type: string
+          minLength: 1
           maxLength: 100
         relationship:
-          type: string
-          maxLength: 50
-          example: Spouse
-        phone:
+          $ref: '#/components/schemas/RelationshipType'
+        contactNumber:
           type: string
           pattern: '^\+?[1-9][0-9]{6,14}$'
     PatientEmergencyContactResponse:
       type: object
       properties:
+        id:
+          type: string
+          format: uuid
         patientId:
           type: string
           format: uuid
         name:
           type: string
         relationship:
-          type: string
-          example: Spouse
-        phone:
+          $ref: '#/components/schemas/RelationshipType'
+        contactNumber:
           type: string
         createdAt:
           type: string

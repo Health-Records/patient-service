@@ -22,7 +22,7 @@ CREATE TABLE patients
 
     -- Contact information
     email VARCHAR(255) NOT NULL UNIQUE,
-    phone VARCHAR(20) NOT NULL,
+    contact_number VARCHAR(20) NOT NULL,
 
     -- Medical information
     blood_group VARCHAR(20),
@@ -122,8 +122,8 @@ CREATE TABLE patient_emergency_contacts
 
     -- Emergency contact information
     name VARCHAR(100) NOT NULL,
-    relationship VARCHAR(50) NOT NULL,
-    phone VARCHAR(20) NOT NULL,
+    relationship VARCHAR(20) NOT NULL,
+    contact_number VARCHAR(20) NOT NULL,
 
     -- BaseEntity fields
     created_at TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -131,6 +131,10 @@ CREATE TABLE patient_emergency_contacts
     is_deleted BOOLEAN NOT NULL DEFAULT FALSE,
     deleted_at TIMESTAMP(3) DEFAULT NULL,
     version BIGINT NOT NULL DEFAULT 0,
+
+    -- Constraints
+    CONSTRAINT chk_patient_emergency_contacts_relationship
+        CHECK (relationship IN ('SPOUSE', 'PARENT', 'SIBLING', 'CHILD', 'FRIEND', 'CAREGIVER', 'OTHER')),
 
     -- Foreign key
     CONSTRAINT fk_patient_emergency_contact_patient
@@ -141,3 +145,7 @@ CREATE TABLE patient_emergency_contacts
 
 CREATE INDEX idx_patient_emergency_contacts_patient_id
     ON patient_emergency_contacts (patient_id);
+
+CREATE UNIQUE INDEX uq_patient_emergency_contacts_contact_number
+    ON patient_emergency_contacts (patient_id, contact_number)
+    WHERE is_deleted = FALSE;

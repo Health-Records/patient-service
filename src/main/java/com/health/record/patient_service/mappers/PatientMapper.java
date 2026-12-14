@@ -10,12 +10,15 @@ import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.ReportingPolicy;
 
-@Mapper(componentModel = "spring", unmappedTargetPolicy = ReportingPolicy.IGNORE)
+@Mapper(
+    componentModel = "spring",
+    unmappedTargetPolicy = ReportingPolicy.IGNORE,
+    uses = PatientEmergencyContactMapper.class)
 public interface PatientMapper {
 
   Patient mapPatientRegistrationRequestToPatientEntity(PatientRegistrationRequest patientRegistrationRequest);
 
-  @Mapping(source = "patient.phone", target = "phone")
+  @Mapping(source = "patient.contactNumber", target = "contactNumber")
   @Mapping(source = "patient.id", target = "id")
   @Mapping(source = "patient.createdAt", target = "createdAt")
   @Mapping(source = "patient.updatedAt", target = "updatedAt")

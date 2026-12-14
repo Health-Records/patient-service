@@ -8,4 +8,6 @@ import org.springframework.data.jpa.repository.JpaRepository;
 public interface PatientEmergencyContactRepository extends JpaRepository<PatientEmergencyContact, UUID> {
 
   List<PatientEmergencyContact> findByPatientIdAndIsDeletedFalse(UUID patientId);
+
+  boolean existsByPatientIdAndContactNumberAndIsDeletedFalse(UUID patientId, String contactNumber);
 }

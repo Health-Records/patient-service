@@ -3,6 +3,8 @@ package com.health.record.patient_service.controllers;
 import com.health.record.patient_service.api.PatientApi;
 import com.health.record.patient_service.dto.PatientAddressRequest;
 import com.health.record.patient_service.dto.PatientAddressResponse;
+import com.health.record.patient_service.dto.PatientEmergencyContactRequest;
+import com.health.record.patient_service.dto.PatientEmergencyContactResponse;
 import com.health.record.patient_service.dto.PatientRegistrationRequest;
 import com.health.record.patient_service.dto.PatientResponse;
 import com.health.record.patient_service.services.PatientService;
@@ -47,5 +49,13 @@ public class PatientController implements PatientApi {
   public ResponseEntity<Void> setCurrentAddressSameAsPrimary(UUID patientId) {
     patientService.setCurrentAddressSameAsPrimary(patientId);
     return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
+  }
+
+  @Override
+  public ResponseEntity<PatientEmergencyContactResponse> addEmergencyContact(
+      @Valid PatientEmergencyContactRequest patientEmergencyContactRequest) {
+    PatientEmergencyContactResponse emergencyContactResponse =
+        patientService.addEmergencyContact(patientEmergencyContactRequest);
+    return ResponseEntity.status(HttpStatus.CREATED).body(emergencyContactResponse);
   }
 }

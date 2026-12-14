@@ -14,7 +14,10 @@ public enum ErrorCode {
   RECORD_NOT_FOUND("PAT-0003", "Record not found!"),
   INVALID_JSON_FORMAT("PAT-0004", "Invalid JSON format"),
   PRIMARY_AND_CURRENT_ADDRESS_SAME(
-      "PAT-005", "Current address matches the primary address. Please select 'Same as Primary Address' instead.");
+      "PAT-0005",
+      "Current address matches the primary address. Please select 'Same as Primary Address' instead."),
+  EMERGENCY_CONTACT_EXISTS("PAT-0006", "Emergency contact number already exists"),
+  PATIENT_NOT_FOUND("PAT-0007", "Patient not found");
 
   private String code;
   private String message;

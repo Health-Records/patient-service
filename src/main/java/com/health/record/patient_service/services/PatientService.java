@@ -2,6 +2,8 @@ package com.health.record.patient_service.services;
 
 import com.health.record.patient_service.dto.PatientAddressRequest;
 import com.health.record.patient_service.dto.PatientAddressResponse;
+import com.health.record.patient_service.dto.PatientEmergencyContactRequest;
+import com.health.record.patient_service.dto.PatientEmergencyContactResponse;
 import com.health.record.patient_service.dto.PatientRegistrationRequest;
 import com.health.record.patient_service.dto.PatientResponse;
 import com.health.record.patient_service.entities.Patient;
@@ -10,6 +12,7 @@ import com.health.record.patient_service.entities.PatientEmergencyContact;
 import com.health.record.patient_service.enums.ErrorCode;
 import com.health.record.patient_service.exceptions.BusinessException;
 import com.health.record.patient_service.mappers.PatientAddressMapper;
+import com.health.record.patient_service.mappers.PatientEmergencyContactMapper;
 import com.health.record.patient_service.mappers.PatientMapper;
 import com.health.record.patient_service.repository.PatientAddressRepository;
 import com.health.record.patient_service.repository.PatientEmergencyContactRepository;
@@ -36,6 +39,7 @@ public class PatientService {
   private final PatientAddressRepository patientAddressRepository;
   private final PatientEmergencyContactRepository patientEmergencyContactRepository;
   private final PatientAddressMapper patientAddressMapper;
+  private final PatientEmergencyContactMapper patientEmergencyContactMapper;
 
   private final PatientMapper patientMapper;
 
@@ -125,7 +129,7 @@ public class PatientService {
 
     return patientRepository.findByIdAndIsDeletedFalse(patientId).orElseThrow(() -> {
       log.error("Patient not found with patientId: {}", patientId);
-      return ErrorCode.RECORD_NOT_FOUND.asBusinessException(HttpStatus.NOT_FOUND);
+      return ErrorCode.PATIENT_NOT_FOUND.asBusinessException(HttpStatus.NOT_FOUND);
     });
   }
 
@@ -163,8 +167,10 @@ public class PatientService {
     }
 
     PatientAddress patientAddress = existingPrimaryAddress
-        .map(existingPatientAddress -> patientAddressMapper.mapExsitingPatientAddressWithPatientAddressRequest(
-            existingPatientAddress, patientAddressRequest))
+        .map(existingPatientAddress -> {
+          patientAddressMapper.updatePatientAddressFromRequest(patientAddressRequest, existingPatientAddress);
+          return existingPatientAddress;
+        })
         .orElseGet(() ->
             patientAddressMapper.mapPatientAddressRequestToPatientAddressEntity(patientAddressRequest));
 
@@ -199,8 +205,8 @@ public class PatientService {
           });
 
       // A distinct current row exists: update it in place.
-      PatientAddress patientAddress = patientAddressMapper.mapExsitingPatientAddressWithPatientAddressRequest(
-          existingCurrentAddress.get(), patientAddressRequest);
+      PatientAddress patientAddress = existingCurrentAddress.get();
+      patientAddressMapper.updatePatientAddressFromRequest(patientAddressRequest, patientAddress);
       PatientAddress savedPatientAddress = patientAddressRepository.save(patientAddress);
       return patientAddressMapper.mapPatientAddressEntityToPatientAddressResponse(savedPatientAddress);
     }
@@ -285,5 +291,29 @@ public class PatientService {
             HttpStatus.NOT_FOUND, ErrorCode.RECORD_NOT_FOUND.getCode(), "Primary address not found"));
 
     makeCurrentAddressSameAsPrimary(primaryAddress);
+  }
+
+  private boolean checkContactNumberExists(UUID patientId, String contactNumber) {
+
+    return patientEmergencyContactRepository.existsByPatientIdAndContactNumberAndIsDeletedFalse(
+        patientId, contactNumber);
+  }
+
+  public PatientEmergencyContactResponse addEmergencyContact(PatientEmergencyContactRequest emergencyContactRequest) {
+    // Verify Patient exsits or not
+    findPatientById(emergencyContactRequest.getPatientId());
+
+    // Verify contact number already exists
+    if (checkContactNumberExists(
+        emergencyContactRequest.getPatientId(), emergencyContactRequest.getContactNumber())) {
+      throw ErrorCode.EMERGENCY_CONTACT_EXISTS.asBusinessException(HttpStatus.CONFLICT);
+    }
+
+    PatientEmergencyContact emergencyContact =
+        patientEmergencyContactMapper.mapPatientEmergencyContactRequestToEntity(emergencyContactRequest);
+
+    PatientEmergencyContact saveEmergencyContact = patientEmergencyContactRepository.save(emergencyContact);
+
+    return patientEmergencyContactMapper.mapPatientEmergencyContactEntityToResponse(saveEmergencyContact);
   }
 }

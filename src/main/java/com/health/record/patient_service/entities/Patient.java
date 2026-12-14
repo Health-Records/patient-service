@@ -54,8 +54,8 @@ public class Patient extends BaseEntity {
   @Column(nullable = false, length = 255, unique = true)
   private String email;
 
-  @Column(nullable = false, length = 20)
-  private String phone;
+  @Column(name = "contact_number", nullable = false, length = 20)
+  private String contactNumber;
 
   @Enumerated(EnumType.STRING)
   @Column(name = "blood_group", length = 20)
