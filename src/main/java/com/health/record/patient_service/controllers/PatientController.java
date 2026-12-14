@@ -58,4 +58,10 @@ public class PatientController implements PatientApi {
         patientService.addEmergencyContact(patientEmergencyContactRequest);
     return ResponseEntity.status(HttpStatus.CREATED).body(emergencyContactResponse);
   }
+
+  @Override
+  public ResponseEntity<Void> deleteEmergencyContact(UUID id) {
+    patientService.deleteEmergencyContact(id);
+    return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
+  }
 }

@@ -17,7 +17,8 @@ public enum ErrorCode {
       "PAT-0005",
       "Current address matches the primary address. Please select 'Same as Primary Address' instead."),
   EMERGENCY_CONTACT_EXISTS("PAT-0006", "Emergency contact number already exists"),
-  PATIENT_NOT_FOUND("PAT-0007", "Patient not found");
+  PATIENT_NOT_FOUND("PAT-0007", "Patient not found"),
+  EMERGENCY_CONTACT_NOT_FOUND("PAT-0008", "Emergency contact not found");
 
   private String code;
   private String message;

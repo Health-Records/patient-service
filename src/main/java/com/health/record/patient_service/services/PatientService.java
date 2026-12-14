@@ -316,4 +316,17 @@ public class PatientService {
 
     return patientEmergencyContactMapper.mapPatientEmergencyContactEntityToResponse(saveEmergencyContact);
   }
+
+  public PatientEmergencyContact findPatientEmergencyContactById(UUID id) {
+    return patientEmergencyContactRepository
+        .findByIdAndIsDeletedFalse(id)
+        .orElseThrow(() -> ErrorCode.EMERGENCY_CONTACT_NOT_FOUND.asBusinessException(HttpStatus.NOT_FOUND));
+  }
+
+  public void deleteEmergencyContact(UUID id) {
+    PatientEmergencyContact patientEmergencyContact = findPatientEmergencyContactById(id);
+    patientEmergencyContact.setDeleted(true);
+    patientEmergencyContact.setDeletedAt(LocalDateTime.now());
+    patientEmergencyContactRepository.saveAndFlush(patientEmergencyContact);
+  }
 }

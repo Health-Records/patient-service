@@ -60,7 +60,7 @@ paths:
           description: Unique identifier (UUID) of the patient
       responses:
         "200":
-          description: Template found
+          description: Patient found
           content:
             application/json:
               schema:
@@ -162,6 +162,31 @@ paths:
           description: Emergency contact number already exists for this patient
         '500':
           description: Internal server error
+  /api/v1/patient/emergency-contact/{id}:
+    delete:
+      tags:
+        - Patient
+      operationId: deleteEmergencyContact
+      summary: Delete emergency contact
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: string
+            format: uuid
+          required: true
+          description: Unique identifier (UUID) of the emergency contact
+      responses:
+        "204":
+          description: Emergency contact deleted successfully
+        "400":
+          description: Invalid request
+        "404":
+          description: Emergency contact not found
+        "500":
+          description: Could not complete the request. Please try again after some time.
 components:
   schemas:
 
