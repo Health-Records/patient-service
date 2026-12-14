@@ -10,7 +10,7 @@ tags:
   - name: Patient
     description: Patient management operations
 paths:
-  /api/v1/auth/patient/register:
+  /api/v1/patients/register:
     post:
       tags:
         - Patient
@@ -19,8 +19,7 @@ paths:
       description: >
         Creates a patient account using the email address as the
         Keycloak username and stores the patient's profile.
-      security:
-        - bearerAuth: []
+      security: []
       requestBody:
         required: true
         content:
@@ -42,43 +41,68 @@ paths:
           description: Internal server error
         '503':
           description: Identity provider is temporarily unavailable
-  /api/v1/patient/{id}:
+  /api/v1/patients/me:
     get:
-      tags: 
+      tags:
         - Patient
-      operationId: getPatient
-      summary: Get patient Details
+      operationId: getMyPatientProfile
+      summary: Get current patient profile
       security:
         - bearerAuth: []
-      parameters:
-        - in: path
-          name: id
-          schema:
-            type: string
-            format: uuid
-          required: true
-          description: Unique identifier (UUID) of the patient
       responses:
-        "200":
-          description: Patient found
+        '200':
+          description: Patient profile found
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/PatientResponse"
-        "400":
+                $ref: '#/components/schemas/PatientResponse'
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+        '404':
+          description: Patient profile not found
+        '500':
+          description: Internal server error
+    patch:
+      tags:
+        - Patient
+      operationId: updateMyPatientProfile
+      summary: Update current patient profile
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatientUpdateRequest'
+      responses:
+        '200':
+          description: Patient profile updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PatientResponse'
+        '400':
           description: Invalid request
-        "500":
-          description: Could not complete the request. Please try again after some time.
-  /api/v1/patient/address:
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+        '404':
+          description: Patient profile not found
+        '500':
+          description: Internal server error
+  /api/v1/patients/me/addresses:
     post:
       tags:
         - Patient
-      operationId: addAddress
-      summary: Add address for patient
+      operationId: addMyAddress
+      summary: Add or update an address for current patient
       description: >
-        Creae address of patient. 
-        Patient can have multiple address.
-        This api create on address at a time
+        Creates or updates an address for the authenticated patient.
+        A patient can have multiple addresses.
       security:
         - bearerAuth: []
       requestBody:
@@ -96,49 +120,48 @@ paths:
                 $ref: '#/components/schemas/PatientAddressResponse'
         '400':
           description: Invalid address request
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+        '404':
+          description: Patient profile not found
         '409':
           description: Current address matches the primary address; use the same-as-primary endpoint instead
         '500':
           description: Internal server error
-  /api/v1/patients/{patientId}/addresses/current/same-as-primary:
+  /api/v1/patients/me/addresses/current/same-as-primary:
     patch:
       tags:
         - Patient
-      operationId: setCurrentAddressSameAsPrimary
-      summary: Set patient's current address to match their primary address
+      operationId: setMyCurrentAddressSameAsPrimary
+      summary: Set current patient's current address to match their primary address
       description: >
-        Uses the patient's active primary address as their current address. Any
+        Uses the authenticated patient's active primary address as their current address. Any
         separate current-address row is soft-deleted and the primary address row
         is marked as both primary and current.
       security:
         - bearerAuth: []
-      parameters:
-        - in: path
-          name: patientId
-          schema:
-            type: string
-            format: uuid
-          required: true
-          description: Unique identifier (UUID) of the patient
       responses:
-        "204":
+        '204':
           description: Current address successfully set to the primary address
-        "400":
-          description: Invalid patient ID format
-        "404":
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+        '404':
           description: Patient or primary address not found
-        "500":
-          description: Could not complete the request. Please try again after some time.
-  /api/v1/patient/emergency-contact:
+        '500':
+          description: Internal server error
+  /api/v1/patients/me/emergency-contacts:
     post:
       tags:
         - Patient
-      operationId: addEmergencyContact
-      summary: Add emergency contact for patient
+      operationId: addMyEmergencyContact
+      summary: Add emergency contact for current patient
       description: >
-        Create an emergency contact for a patient.
+        Creates an emergency contact for the authenticated patient.
         A patient can have multiple emergency contacts.
-        This API creates one emergency contact at a time.
       security:
         - bearerAuth: []
       requestBody:
@@ -156,37 +179,45 @@ paths:
                 $ref: '#/components/schemas/PatientEmergencyContactResponse'
         '400':
           description: Invalid emergency contact request
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
         '404':
-          description: Patient not found
+          description: Patient profile not found
         '409':
           description: Emergency contact number already exists for this patient
         '500':
           description: Internal server error
-  /api/v1/patient/emergency-contact/{id}:
+  /api/v1/patients/me/emergency-contacts/{contactId}:
     delete:
       tags:
         - Patient
-      operationId: deleteEmergencyContact
-      summary: Delete emergency contact
+      operationId: deleteMyEmergencyContact
+      summary: Delete emergency contact for current patient
       security:
         - bearerAuth: []
       parameters:
         - in: path
-          name: id
+          name: contactId
           schema:
             type: string
             format: uuid
           required: true
           description: Unique identifier (UUID) of the emergency contact
       responses:
-        "204":
+        '204':
           description: Emergency contact deleted successfully
-        "400":
+        '400':
           description: Invalid request
-        "404":
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+        '404':
           description: Emergency contact not found
-        "500":
-          description: Could not complete the request. Please try again after some time.
+        '500':
+          description: Internal server error
 components:
   schemas:
 
@@ -247,8 +278,31 @@ components:
           type: boolean
           enum: [true]
           description: Patient must accept the terms to register.
-        isDeleted:
-          type: boolean
+
+    PatientUpdateRequest:
+      type: object
+      properties:
+        firstName:
+          type: string
+          minLength: 1
+          maxLength: 100
+        middleName:
+          type: string
+          maxLength: 100
+        lastName:
+          type: string
+          minLength: 1
+          maxLength: 100
+        dateOfBirth:
+          type: string
+          format: date
+        gender:
+          $ref: '#/components/schemas/Gender'
+        contactNumber:
+          type: string
+          pattern: '^\+?[1-9][0-9]{6,14}$'
+        bloodGroup:
+          $ref: '#/components/schemas/BloodGroup'
 
     PatientResponse:
       type: object
@@ -333,7 +387,6 @@ components:
     PatientAddressRequest:
       type: object
       required:
-        - patientId
         - isPrimary
         - isCurrent
         - addressLine1
@@ -342,9 +395,6 @@ components:
         - postalCode
         - country
       properties:
-        patientId:
-          type: string
-          format: uuid
         isPrimary:
           type: boolean
           description: Whether this is the patient's primary address.
@@ -407,14 +457,10 @@ components:
     PatientEmergencyContactRequest:
       type: object
       required:
-        - patientId
         - name
         - relationship
         - contactNumber
       properties:
-        patientId:
-          type: string
-          format: uuid
         name:
           type: string
           minLength: 1

@@ -6,6 +6,7 @@ import com.health.record.patient_service.dto.PatientEmergencyContactRequest;
 import com.health.record.patient_service.dto.PatientEmergencyContactResponse;
 import com.health.record.patient_service.dto.PatientRegistrationRequest;
 import com.health.record.patient_service.dto.PatientResponse;
+import com.health.record.patient_service.dto.PatientUpdateRequest;
 import com.health.record.patient_service.entities.Patient;
 import com.health.record.patient_service.entities.PatientAddress;
 import com.health.record.patient_service.entities.PatientEmergencyContact;
@@ -25,6 +26,7 @@ import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -67,41 +69,40 @@ public class PatientService {
     return patientMapper.mapPatientEntityToPatientResponse(savedPatient, List.of(), List.of());
   }
 
-  // Validate duplicate email
   private void validateRegistration(PatientRegistrationRequest request) {
 
     if (patientRepository.findByEmail(request.getEmail()).isPresent()) {
-      throw new IllegalStateException("A patient with this email already exists");
+      throw ErrorCode.PATIENT_ALREADY_EXISTS.asBusinessException(HttpStatus.CONFLICT);
     }
   }
 
-  // Create Keycloak identity
   private String createKeycloakUser(PatientRegistrationRequest request) {
 
     return keycloakAdminService.createUser(
         request.getEmail(), request.getFirstName(), request.getLastName(), request.getPassword());
   }
 
-  // Assign PATIENT role
   private void assignPatientRole(String keycloakUserId) {
 
     keycloakAdminService.assignPatientRole(keycloakUserId);
   }
 
-  // Persist patient information
   private Patient persistPatient(PatientRegistrationRequest request, String keycloakUserId) {
 
-    return transactionTemplate.execute(status -> {
-      Patient patient = patientMapper.mapPatientRegistrationRequestToPatientEntity(request);
+    try {
+      return transactionTemplate.execute(status -> {
+        Patient patient = patientMapper.mapPatientRegistrationRequestToPatientEntity(request);
 
-      patient.setKeycloakUserId(keycloakUserId);
-      patient.setPatientNumber(generateUniquePatientNumber());
+        patient.setKeycloakUserId(keycloakUserId);
+        patient.setPatientNumber(generateUniquePatientNumber());
 
-      return patientRepository.save(patient);
-    });
+        return patientRepository.save(patient);
+      });
+    } catch (DataIntegrityViolationException ex) {
+      throw ErrorCode.PATIENT_ALREADY_EXISTS.asBusinessException(HttpStatus.CONFLICT);
+    }
   }
 
-  // Generate a unique patient number
   private String generateUniquePatientNumber() {
 
     String patientNumber;
@@ -113,7 +114,6 @@ public class PatientService {
     return patientNumber;
   }
 
-  // Compensation if registration fails
   private void compensateKeycloakUser(String keycloakUserId, RuntimeException originalException) {
 
     try {
@@ -125,12 +125,14 @@ public class PatientService {
     }
   }
 
-  private Patient findPatientById(UUID patientId) {
+  private Patient findCurrentPatient(String keycloakUserId) {
 
-    return patientRepository.findByIdAndIsDeletedFalse(patientId).orElseThrow(() -> {
-      log.error("Patient not found with patientId: {}", patientId);
-      return ErrorCode.PATIENT_NOT_FOUND.asBusinessException(HttpStatus.NOT_FOUND);
-    });
+    return patientRepository
+        .findByKeycloakUserIdAndIsDeletedFalse(keycloakUserId)
+        .orElseThrow(() -> {
+          log.error("Patient not found for keycloakUserId: {}", keycloakUserId);
+          return ErrorCode.PATIENT_NOT_FOUND.asBusinessException(HttpStatus.NOT_FOUND);
+        });
   }
 
   private List<PatientAddress> findPatientAddressByPatientId(UUID patientId) {
@@ -142,45 +144,59 @@ public class PatientService {
   }
 
   @Transactional(readOnly = true)
-  public PatientResponse getPatient(UUID patientId) {
+  public PatientResponse getMyPatientProfile(String keycloakUserId) {
 
-    Patient patient = findPatientById(patientId);
-    List<PatientAddress> patientAddresses = findPatientAddressByPatientId(patientId);
-    List<PatientEmergencyContact> patientEmergencyContacts = findEmergencyContactsByPatientId(patientId);
+    Patient patient = findCurrentPatient(keycloakUserId);
+    List<PatientAddress> patientAddresses = findPatientAddressByPatientId(patient.getId());
+    List<PatientEmergencyContact> patientEmergencyContacts = findEmergencyContactsByPatientId(patient.getId());
 
     return patientMapper.mapPatientEntityToPatientResponse(patient, patientAddresses, patientEmergencyContacts);
   }
 
-  private PatientAddressResponse createUpdatePrimaryAddress(PatientAddressRequest patientAddressRequest) {
+  @Transactional
+  public PatientResponse updateMyPatientProfile(String keycloakUserId, PatientUpdateRequest patientUpdateRequest) {
+
+    Patient patient = findCurrentPatient(keycloakUserId);
+    patientMapper.updatePatientFromRequest(patientUpdateRequest, patient);
+    Patient savedPatient = patientRepository.save(patient);
+
+    List<PatientAddress> patientAddresses = findPatientAddressByPatientId(savedPatient.getId());
+    List<PatientEmergencyContact> patientEmergencyContacts = findEmergencyContactsByPatientId(savedPatient.getId());
+    return patientMapper.mapPatientEntityToPatientResponse(
+        savedPatient, patientAddresses, patientEmergencyContacts);
+  }
+
+  private PatientAddressResponse createUpdatePrimaryAddress(
+      UUID patientId, PatientAddressRequest patientAddressRequest) {
 
     Optional<PatientAddress> existingPrimaryAddress =
-        patientAddressRepository.findByPatientIdAndIsPrimaryTrueAndIsDeletedFalse(
-            patientAddressRequest.getPatientId());
+        patientAddressRepository.findByPatientIdAndIsPrimaryTrueAndIsDeletedFalse(patientId);
 
-    // Primary also becomes current: remove the separate current row first so the
-    // unique current-address index is free before the primary is marked current.
     if (Boolean.TRUE.equals(patientAddressRequest.getIsCurrent())) {
       patientAddressRepository
-          .findByPatientIdAndIsPrimaryFalseAndIsCurrentTrueAndIsDeletedFalse(
-              patientAddressRequest.getPatientId())
+          .findByPatientIdAndIsPrimaryFalseAndIsCurrentTrueAndIsDeletedFalse(patientId)
           .ifPresent(this::softDeleteAddress);
     }
 
     PatientAddress patientAddress = existingPrimaryAddress
         .map(existingPatientAddress -> {
           patientAddressMapper.updatePatientAddressFromRequest(patientAddressRequest, existingPatientAddress);
+          existingPatientAddress.setPatientId(patientId);
           return existingPatientAddress;
         })
-        .orElseGet(() ->
-            patientAddressMapper.mapPatientAddressRequestToPatientAddressEntity(patientAddressRequest));
+        .orElseGet(() -> {
+          PatientAddress newAddress =
+              patientAddressMapper.mapPatientAddressRequestToPatientAddressEntity(patientAddressRequest);
+          newAddress.setPatientId(patientId);
+          return newAddress;
+        });
 
     PatientAddress savedPatientAddress = patientAddressRepository.save(patientAddress);
     return patientAddressMapper.mapPatientAddressEntityToPatientAddressResponse(savedPatientAddress);
   }
 
   private boolean matchesPrimaryAddress(PatientAddress primaryAddress, PatientAddressRequest patientAddressRequest) {
-    return Objects.equals(primaryAddress.getPatientId(), patientAddressRequest.getPatientId())
-        && Objects.equals(primaryAddress.getAddressLine1(), patientAddressRequest.getAddressLine1())
+    return Objects.equals(primaryAddress.getAddressLine1(), patientAddressRequest.getAddressLine1())
         && Objects.equals(primaryAddress.getAddressLine2(), patientAddressRequest.getAddressLine2())
         && Objects.equals(primaryAddress.getCity(), patientAddressRequest.getCity())
         && Objects.equals(primaryAddress.getState(), patientAddressRequest.getState())
@@ -188,42 +204,36 @@ public class PatientService {
         && Objects.equals(primaryAddress.getCountry(), patientAddressRequest.getCountry());
   }
 
-  private PatientAddressResponse createUpdateCurrentAddress(PatientAddressRequest patientAddressRequest) {
+  private PatientAddressResponse createUpdateCurrentAddress(
+      UUID patientId, PatientAddressRequest patientAddressRequest) {
 
     Optional<PatientAddress> existingCurrentAddress =
-        patientAddressRepository.findByPatientIdAndIsPrimaryFalseAndIsCurrentTrueAndIsDeletedFalse(
-            patientAddressRequest.getPatientId());
+        patientAddressRepository.findByPatientIdAndIsPrimaryFalseAndIsCurrentTrueAndIsDeletedFalse(patientId);
 
     if (existingCurrentAddress.isPresent()) {
-      // Prevent storing a current address that is identical to the primary;
-      // the client should use the same-as-primary endpoint instead.
       patientAddressRepository
-          .findByPatientIdAndIsPrimaryTrueAndIsDeletedFalse(patientAddressRequest.getPatientId())
+          .findByPatientIdAndIsPrimaryTrueAndIsDeletedFalse(patientId)
           .filter(primaryAddress -> matchesPrimaryAddress(primaryAddress, patientAddressRequest))
           .ifPresent(primaryAddress -> {
             throw ErrorCode.PRIMARY_AND_CURRENT_ADDRESS_SAME.asBusinessException(HttpStatus.CONFLICT);
           });
 
-      // A distinct current row exists: update it in place.
       PatientAddress patientAddress = existingCurrentAddress.get();
       patientAddressMapper.updatePatientAddressFromRequest(patientAddressRequest, patientAddress);
+      patientAddress.setPatientId(patientId);
       PatientAddress savedPatientAddress = patientAddressRepository.save(patientAddress);
       return patientAddressMapper.mapPatientAddressEntityToPatientAddressResponse(savedPatientAddress);
     }
 
-    // No separate current row yet. Reject if it would duplicate the primary.
     patientAddressRepository
-        .findByPatientIdAndIsPrimaryTrueAndIsDeletedFalse(patientAddressRequest.getPatientId())
+        .findByPatientIdAndIsPrimaryTrueAndIsDeletedFalse(patientId)
         .filter(primaryAddress -> matchesPrimaryAddress(primaryAddress, patientAddressRequest))
         .ifPresent(primaryAddress -> {
           throw ErrorCode.PRIMARY_AND_CURRENT_ADDRESS_SAME.asBusinessException(HttpStatus.CONFLICT);
         });
 
-    // Primary is currently also the current address, and a different current
-    // address is being added: demote the primary first (flush) so the new
-    // current row can be inserted without violating the unique index.
     patientAddressRepository
-        .findByPatientIdAndIsPrimaryTrueAndIsDeletedFalse(patientAddressRequest.getPatientId())
+        .findByPatientIdAndIsPrimaryTrueAndIsDeletedFalse(patientId)
         .filter(primaryAddress -> Boolean.TRUE.equals(primaryAddress.getIsCurrent()))
         .ifPresent(primaryAddress -> {
           primaryAddress.setIsCurrent(false);
@@ -232,13 +242,13 @@ public class PatientService {
 
     PatientAddress patientAddress =
         patientAddressMapper.mapPatientAddressRequestToPatientAddressEntity(patientAddressRequest);
+    patientAddress.setPatientId(patientId);
     PatientAddress savedPatientAddress = patientAddressRepository.save(patientAddress);
     return patientAddressMapper.mapPatientAddressEntityToPatientAddressResponse(savedPatientAddress);
   }
 
-  private PatientAddressResponse createAndUpdateAddress(PatientAddressRequest patientAddressRequest) {
+  private PatientAddressResponse createAndUpdateAddress(UUID patientId, PatientAddressRequest patientAddressRequest) {
 
-    // An address row must always be primary and/or current.
     if (!Boolean.TRUE.equals(patientAddressRequest.getIsPrimary())
         && !Boolean.TRUE.equals(patientAddressRequest.getIsCurrent())) {
       throw new BusinessException(
@@ -248,49 +258,48 @@ public class PatientService {
     }
 
     if (Boolean.TRUE.equals(patientAddressRequest.getIsPrimary())) {
-      return createUpdatePrimaryAddress(patientAddressRequest);
+      return createUpdatePrimaryAddress(patientId, patientAddressRequest);
     }
-    return createUpdateCurrentAddress(patientAddressRequest);
+    return createUpdateCurrentAddress(patientId, patientAddressRequest);
   }
 
   @Transactional
-  public PatientAddressResponse addAddress(PatientAddressRequest patientAddressRequest) {
+  public PatientAddressResponse addMyAddress(String keycloakUserId, PatientAddressRequest patientAddressRequest) {
 
-    findPatientById(patientAddressRequest.getPatientId());
+    Patient patient = findCurrentPatient(keycloakUserId);
 
-    return createAndUpdateAddress(patientAddressRequest);
+    return createAndUpdateAddress(patient.getId(), patientAddressRequest);
   }
 
-  private void softDeleteAddress(PatientAddress patientAddress) {
-    patientAddress.setDeleted(true);
-    patientAddress.setDeletedAt(LocalDateTime.now());
-    patientAddressRepository.saveAndFlush(patientAddress);
-  }
-
-  private void makeCurrentAddressSameAsPrimary(PatientAddress primaryAddress) {
-
-    // Remove any separate current row before marking the primary as current so
-    // the unique current-address index is never violated.
-    patientAddressRepository
-        .findByPatientIdAndIsPrimaryFalseAndIsCurrentTrueAndIsDeletedFalse(primaryAddress.getPatientId())
-        .ifPresent(this::softDeleteAddress);
-
-    if (!Boolean.TRUE.equals(primaryAddress.getIsCurrent())) {
-      primaryAddress.setIsCurrent(true);
-      patientAddressRepository.saveAndFlush(primaryAddress);
-    }
+  private void softDeleteAddress(PatientAddress address) {
+    address.setDeleted(true);
+    address.setDeletedAt(LocalDateTime.now());
+    patientAddressRepository.saveAndFlush(address);
   }
 
   @Transactional
-  public void setCurrentAddressSameAsPrimary(UUID patientId) {
-    findPatientById(patientId);
+  public void setMyCurrentAddressSameAsPrimary(String keycloakUserId) {
+
+    Patient patient = findCurrentPatient(keycloakUserId);
 
     PatientAddress primaryAddress = patientAddressRepository
-        .findByPatientIdAndIsPrimaryTrueAndIsDeletedFalse(patientId)
-        .orElseThrow(() -> new BusinessException(
-            HttpStatus.NOT_FOUND, ErrorCode.RECORD_NOT_FOUND.getCode(), "Primary address not found"));
+        .findByPatientIdAndIsPrimaryTrueAndIsDeletedFalse(patient.getId())
+        .orElseThrow(() -> {
+          log.error("Primary address not found for patientId: {}", patient.getId());
+          return new BusinessException(
+              HttpStatus.NOT_FOUND, ErrorCode.RECORD_NOT_FOUND.getCode(), "Primary address not found");
+        });
 
-    makeCurrentAddressSameAsPrimary(primaryAddress);
+    if (Boolean.TRUE.equals(primaryAddress.getIsCurrent())) {
+      return;
+    }
+
+    patientAddressRepository
+        .findByPatientIdAndIsPrimaryFalseAndIsCurrentTrueAndIsDeletedFalse(patient.getId())
+        .ifPresent(this::softDeleteAddress);
+
+    primaryAddress.setIsCurrent(true);
+    patientAddressRepository.save(primaryAddress);
   }
 
   private boolean checkContactNumberExists(UUID patientId, String contactNumber) {
@@ -299,18 +308,18 @@ public class PatientService {
         patientId, contactNumber);
   }
 
-  public PatientEmergencyContactResponse addEmergencyContact(PatientEmergencyContactRequest emergencyContactRequest) {
-    // Verify Patient exsits or not
-    findPatientById(emergencyContactRequest.getPatientId());
+  public PatientEmergencyContactResponse addMyEmergencyContact(
+      String keycloakUserId, PatientEmergencyContactRequest emergencyContactRequest) {
 
-    // Verify contact number already exists
-    if (checkContactNumberExists(
-        emergencyContactRequest.getPatientId(), emergencyContactRequest.getContactNumber())) {
+    Patient patient = findCurrentPatient(keycloakUserId);
+
+    if (checkContactNumberExists(patient.getId(), emergencyContactRequest.getContactNumber())) {
       throw ErrorCode.EMERGENCY_CONTACT_EXISTS.asBusinessException(HttpStatus.CONFLICT);
     }
 
     PatientEmergencyContact emergencyContact =
         patientEmergencyContactMapper.mapPatientEmergencyContactRequestToEntity(emergencyContactRequest);
+    emergencyContact.setPatientId(patient.getId());
 
     PatientEmergencyContact saveEmergencyContact = patientEmergencyContactRepository.save(emergencyContact);
 
@@ -323,8 +332,13 @@ public class PatientService {
         .orElseThrow(() -> ErrorCode.EMERGENCY_CONTACT_NOT_FOUND.asBusinessException(HttpStatus.NOT_FOUND));
   }
 
-  public void deleteEmergencyContact(UUID id) {
-    PatientEmergencyContact patientEmergencyContact = findPatientEmergencyContactById(id);
+  @Transactional
+  public void deleteMyEmergencyContact(String keycloakUserId, UUID contactId) {
+    Patient patient = findCurrentPatient(keycloakUserId);
+    PatientEmergencyContact patientEmergencyContact = findPatientEmergencyContactById(contactId);
+    if (!patient.getId().equals(patientEmergencyContact.getPatientId())) {
+      throw ErrorCode.ACCESS_DENIED.asBusinessException(HttpStatus.FORBIDDEN);
+    }
     patientEmergencyContact.setDeleted(true);
     patientEmergencyContact.setDeletedAt(LocalDateTime.now());
     patientEmergencyContactRepository.saveAndFlush(patientEmergencyContact);

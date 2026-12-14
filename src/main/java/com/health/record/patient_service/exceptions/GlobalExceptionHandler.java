@@ -6,6 +6,7 @@ import jakarta.validation.ConstraintViolationException;
 import java.time.LocalDateTime;
 import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -90,6 +91,18 @@ public class GlobalExceptionHandler {
   public ResponseEntity<GlobalErrorResponse> handleGenericException(Exception exception, HttpServletRequest request) {
     log.error("Unexpected error while processing request", exception);
     return buildErrorResponse(ErrorCode.INTERNAL_SERVER_ERROR, request);
+  }
+
+  @ExceptionHandler(DataIntegrityViolationException.class)
+  public ResponseEntity<GlobalErrorResponse> handleDataIntegrityViolation(
+      DataIntegrityViolationException exception, HttpServletRequest request) {
+    log.warn(
+        "Data integrity violation: {}", exception.getMostSpecificCause().getMessage());
+    return buildResponse(
+        HttpStatus.CONFLICT,
+        ErrorCode.PATIENT_ALREADY_EXISTS.getCode(),
+        ErrorCode.PATIENT_ALREADY_EXISTS.getMessage(),
+        request);
   }
 
   @ExceptionHandler(IllegalStateException.class)

@@ -3,6 +3,8 @@ package com.health.record.patient_service.services;
 import com.health.record.patient_service.dto.keycloak.KeycloakRoleRepresentation;
 import com.health.record.patient_service.dto.keycloak.KeycloakTokenResponse;
 import com.health.record.patient_service.dto.keycloak.KeycloakUserCreateRequest;
+import com.health.record.patient_service.enums.ErrorCode;
+import com.health.record.patient_service.exceptions.AdapterException;
 import java.util.List;
 import java.util.Objects;
 import lombok.extern.slf4j.Slf4j;
@@ -57,7 +59,10 @@ public class KeycloakAdminService {
     String accessToken = getAdminAccessToken();
 
     if (accessToken == null || accessToken.isBlank()) {
-      throw new IllegalStateException("Keycloak admin access token is empty");
+      throw new AdapterException(
+          HttpStatus.BAD_GATEWAY,
+          ErrorCode.INTERNAL_SERVER_ERROR.getCode(),
+          "Keycloak admin access token is empty");
     }
 
     KeycloakUserCreateRequest request = new KeycloakUserCreateRequest(
@@ -77,35 +82,26 @@ public class KeycloakAdminService {
         .body(request)
         .exchange((clientRequest, clientResponse) -> {
           log.info("Keycloak request URL: {}", clientRequest.getURI());
-
-          log.info(
-              "Authorization header present: {}",
-              clientRequest.getHeaders().getFirst(HttpHeaders.AUTHORIZATION));
-
-          log.info(
-              "Authorization uses Bearer scheme: {}",
-              clientRequest.getHeaders().getFirst(HttpHeaders.AUTHORIZATION) != null
-                  && clientRequest
-                      .getHeaders()
-                      .getFirst(HttpHeaders.AUTHORIZATION)
-                      .startsWith("Bearer "));
-
           log.info("Keycloak response status: {}", clientResponse.getStatusCode());
 
-          log.info(
-              "Keycloak response body: {}",
-              org.springframework.util.StreamUtils.copyToString(
-                  clientResponse.getBody(), java.nio.charset.StandardCharsets.UTF_8));
+          if (clientResponse.getStatusCode().isSameCodeAs(HttpStatus.CONFLICT)) {
+            throw ErrorCode.PATIENT_ALREADY_EXISTS.asBusinessException(HttpStatus.CONFLICT);
+          }
 
           if (!clientResponse.getStatusCode().isSameCodeAs(HttpStatus.CREATED)) {
-            throw new IllegalStateException(
+            throw new AdapterException(
+                HttpStatus.BAD_GATEWAY,
+                ErrorCode.INTERNAL_SERVER_ERROR.getCode(),
                 "Keycloak user creation failed: " + clientResponse.getStatusCode());
           }
 
           String location = clientResponse.getHeaders().getFirst(HttpHeaders.LOCATION);
 
           if (location == null || location.isBlank()) {
-            throw new IllegalStateException("Keycloak created the user but did not return its location");
+            throw new AdapterException(
+                HttpStatus.BAD_GATEWAY,
+                ErrorCode.INTERNAL_SERVER_ERROR.getCode(),
+                "Keycloak created the user but did not return its location");
           }
 
           return location.substring(location.lastIndexOf('/') + 1);

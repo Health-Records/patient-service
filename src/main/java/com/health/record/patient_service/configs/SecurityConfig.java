@@ -35,25 +35,20 @@ public class SecurityConfig {
     return httpSecurity
         .csrf(AbstractHttpConfigurer::disable)
         .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-        .authorizeHttpRequests(auth -> auth
-            // Public endpoints
-            .requestMatchers(
+        .authorizeHttpRequests(auth -> auth.requestMatchers(
                 "/v3/api-docs/**",
                 "/swagger-ui/**",
                 "/swagger-ui.html",
-                "/api/v1/auth/patient/register",
+                "/api/v1/patients/register",
+                "/actuator/health",
                 "/internal/**")
             .permitAll()
-            // Patient-specific endpoints
-            .requestMatchers("/api/v1/patients/**")
+            .requestMatchers("/api/v1/patients/me", "/api/v1/patients/me/**")
             .hasRole("PATIENT")
-            // Patient access and consent management
             .requestMatchers("/api/v1/patient-access/**")
             .hasRole("PATIENT")
-            // Platform administration
             .requestMatchers("/api/v1/admin/**")
             .hasRole("PLATFORM_ADMIN")
-            // Every other endpoint requires authentication
             .anyRequest()
             .authenticated())
         .oauth2ResourceServer(
