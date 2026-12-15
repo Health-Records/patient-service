@@ -30,4 +30,4 @@ keycloak:
 logging:
   level:
     root: INFO
-    com.health.record.patient_service: DEBUG
+    '[com.health.record.patient_service]': DEBUG

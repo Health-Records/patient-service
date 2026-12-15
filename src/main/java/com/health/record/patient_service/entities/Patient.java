@@ -1,7 +1,7 @@
 package com.health.record.patient_service.entities;
 
-import com.health.record.patient_service.dto.BloodGroup;
-import com.health.record.patient_service.dto.Gender;
+import com.health.record.patient_service.enums.BloodGroup;
+import com.health.record.patient_service.enums.Gender;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
