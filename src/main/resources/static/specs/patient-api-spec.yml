@@ -2,7 +2,7 @@ openapi: 3.0.3
 info:
   title: Patient Service API
   version: 1.0.0
-  description: API for managing patient medical records.
+  description: API for managing patient Data.
 servers:
   - url: http://localhost:8080
     description: Local development server

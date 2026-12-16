@@ -20,7 +20,8 @@ public enum ErrorCode {
   PATIENT_NOT_FOUND("PAT-0007", "Patient not found"),
   EMERGENCY_CONTACT_NOT_FOUND("PAT-0008", "Emergency contact not found"),
   PATIENT_ALREADY_EXISTS("PAT-0009", "A patient with this email already exists"),
-  ACCESS_DENIED("PAT-0010", "Access denied");
+  ACCEPT_TERM("PAT-0010", "Accept terms & conditions"),
+  ACCESS_DENIED("PAT-0011", "Access denied");
 
   private String code;
   private String message;

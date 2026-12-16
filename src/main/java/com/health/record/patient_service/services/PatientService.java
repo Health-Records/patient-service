@@ -74,6 +74,10 @@ public class PatientService {
     if (patientRepository.findByEmail(request.getEmail()).isPresent()) {
       throw ErrorCode.PATIENT_ALREADY_EXISTS.asBusinessException(HttpStatus.CONFLICT);
     }
+
+    if (!request.getTermsAccepted()) {
+      throw ErrorCode.ACCEPT_TERM.asBusinessException(HttpStatus.CONFLICT);
+    }
   }
 
   private String createKeycloakUser(PatientRegistrationRequest request) {
