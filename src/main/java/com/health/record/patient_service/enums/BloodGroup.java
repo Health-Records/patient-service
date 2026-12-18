@@ -15,5 +15,5 @@ public enum BloodGroup {
 
   O_POSITIVE,
 
-  O_NEGATIV
+  O_NEGATIVE
 }

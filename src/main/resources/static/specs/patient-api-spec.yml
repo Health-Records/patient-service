@@ -131,7 +131,7 @@ paths:
         '500':
           description: Internal server error
   /api/v1/patients/me/addresses/current/same-as-primary:
-    patch:
+    delete:
       tags:
         - Patient
       operationId: setMyCurrentAddressSameAsPrimary
